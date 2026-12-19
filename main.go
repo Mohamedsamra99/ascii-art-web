@@ -5,6 +5,8 @@ import (
 	"log"
 	"os"
 	"strings"
+	"net/http"
+
 )
 
 func main() {
@@ -25,7 +27,10 @@ func main() {
 
 	art := render(lines, input)
 
-	fmt.Println(art)
+	print(art)
+
+	http.HandleFunc("/", homeHandler)
+	http.ListenAndServe(":8080",nil)
 
 }
 
@@ -110,4 +115,12 @@ func verifyInput(input, banner string) error {
 		return fmt.Errorf("Error: unknown banner %q (choose standard, shadow or thinkertoy)", banner)
 	}
 	return nil
+}
+
+func print(output string){
+	fmt.Println(output)
+}
+
+func homeHandler(w http.ResponseWriter, r *http.Request){
+	fmt.Fprint(w, "Hello")
 }
