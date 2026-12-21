@@ -3,10 +3,21 @@ package main
 import (
 	"net/http"
 	"log"
+	"html/template"
 )
 
 func home(w http.ResponseWriter, r *http.Request){
-	w.Write([]byte("Hello from ascii art web"))
+	template,err:=template.ParseFiles("./ui/templates/index.tmpl.html")
+	if err != nil{
+		log.Print(err.Error())
+		http.Error(w,"internal server error",http.StatusInternalServerError)
+		return
+	}
+	err = template.Execute(w,nil)
+	if err!=nil{
+		log.Print(err.Error())
+		http.Error(w,"internal server error",http.StatusInternalServerError)
+	}
 }
 
 func main(){
