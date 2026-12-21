@@ -1,12 +1,30 @@
-package engine 
+package engine
 
 import (
 	"fmt"
-	"strings"
 	"os"
+	"strings"
 )
 
-func LoadBanner(filename string) ([]string, error) {
+func Generate(input, banner string) (string, error) {
+
+	err := verifyInput(input, banner)
+	if err != nil {
+		return "", err
+	}
+
+	lines, err := loadBanner(banner + ".txt")
+	if err != nil {
+		return "", err
+	}
+
+	art := render(lines, input)
+
+	return art, nil
+
+}
+
+func loadBanner(filename string) ([]string, error) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, err
@@ -20,16 +38,16 @@ func LoadBanner(filename string) ([]string, error) {
 
 }
 
-func GetCharLines(lines []string, ch rune) []string {
+func getCharLines(lines []string, ch rune) []string {
 	start := (ch-32)*9 + 1
 	return lines[start : start+8] //+8 instead of + 7 because :start+8 does not include the last thing it takes the one immediatly before it
 }
 
-func RenderLine(lines []string, input string) string {
+func renderLine(lines []string, input string) string {
 	var sb strings.Builder
 	for row := 0; row < 8; row++ {
 		for _, ch := range input {
-			charLines := GetCharLines(lines, ch)
+			charLines := getCharLines(lines, ch)
 			sb.WriteString(charLines[row])
 		}
 		sb.WriteString("\n")
@@ -38,7 +56,7 @@ func RenderLine(lines []string, input string) string {
 	return result
 }
 
-func Render(lines []string, input string) string {
+func render(lines []string, input string) string {
 	var sb strings.Builder
 	parts := strings.Split(input, "\\n")
 
@@ -50,14 +68,14 @@ func Render(lines []string, input string) string {
 		if part == "" {
 			sb.WriteString("\n")
 		} else {
-			sb.WriteString(RenderLine(lines, part))
+			sb.WriteString(renderLine(lines, part))
 		}
 	}
 	result := sb.String()
 	return result
 }
 
-func VerifyInput(input, banner string) error {
+func verifyInput(input, banner string) error {
 
 	for _, ch := range input {
 		if ch < 32 || ch > 126 {

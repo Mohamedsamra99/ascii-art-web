@@ -1,4 +1,4 @@
-package main 
+package main
 
 import (
 	"ascii-art-web/engine"
@@ -7,23 +7,16 @@ import (
 	"os"
 )
 
-func main(){
-	input, banner, err:= parseArgs(os.Args)
-	if err!= nil {
+func main() {
+	input, banner, err := parseArgs(os.Args)
+	if err != nil {
 		log.Fatal(err)
 	}
 
-	err= engine.VerifyInput(input, banner)
-	if err!= nil {
+	art, err := engine.Generate(input, banner)
+	if err != nil {
 		log.Fatal(err)
 	}
-
-	lines, err:= engine.LoadBanner(banner + ".txt")
-	if err != nil{
-		log.Fatal(err)
-	}
-
-	art:= engine.Render(lines, input)
 
 	printArt(art)
 
@@ -47,6 +40,6 @@ func parseArgs(args []string) (string, string, error) {
 	return input, banner, nil
 }
 
-func printArt(output string){
+func printArt(output string) {
 	fmt.Print(output)
 }
