@@ -2,9 +2,12 @@ package engine
 
 import (
 	"fmt"
-	"os"
 	"strings"
+	"embed"
 )
+
+//go:embed standard.txt shadow.txt thinkertoy.txt
+var files embed.FS
 
 func Generate(input, banner string) (string, error) {
 
@@ -25,7 +28,7 @@ func Generate(input, banner string) (string, error) {
 }
 
 func loadBanner(filename string) ([]string, error) {
-	data, err := os.ReadFile(filename)
+	data, err := files.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
