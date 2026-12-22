@@ -1,0 +1,328 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ascii-Art-Web data flow</title>
+<meta name="claude:search" content="An animated step-by-step diagram of how a request travels through a Go web server: browser, handler, ascii-art engine, template and back. Use the arrow keys or Next button to move through nine steps, each showing what is sent. Dark and light themes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one diagram card (browser left, server box right), controls under it, then a caption that follows the active step. */
+:root{
+  --bg:#f3f4f7; --surface:#ffffff; --ink:#151a22; --muted:#596273; --line:#c3c9d4;
+  --accent:#e0561f;
+  --browser:#2f6fdb; --handler:#c97a14; --engine:#188a5e; --template:#7d4fd0;
+  --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1218; --surface:#161c25; --ink:#e9ecf1; --muted:#98a3b3; --line:#3a4453;
+    --accent:#ff7a45;
+    --browser:#6ba2ff; --handler:#f2a65a; --engine:#4fcb94; --template:#b496f2;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1218; --surface:#161c25; --ink:#e9ecf1; --muted:#98a3b3; --line:#3a4453;
+  --accent:#ff7a45;
+  --browser:#6ba2ff; --handler:#f2a65a; --engine:#4fcb94; --template:#b496f2;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:28px 40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+header h1{font-family:var(--font-display); font-size:clamp(1.6rem,4vw,2.3rem); line-height:1.1; margin:0 0 6px; text-wrap:balance}
+header p{margin:0; color:var(--muted); max-width:60ch}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:16px}
+.diagram{padding:8px; overflow-x:auto}
+.diagram svg{display:block; width:100%; min-width:680px; height:auto}
+
+/* svg parts */
+.server{fill:none; stroke:var(--line); stroke-width:2; stroke-dasharray:7 7}
+.server-label{font:700 12px var(--font-mono); fill:var(--muted); letter-spacing:.08em}
+.line{stroke:var(--line); stroke-width:2; fill:none; marker-end:url(#ah)}
+.line.on{stroke:var(--accent); stroke-width:3; stroke-dasharray:7 6; marker-end:url(#ah-on); animation:flow .7s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13}}
+#ah path{fill:var(--line)} #ah-on path{fill:var(--accent)}
+
+.node rect{fill:color-mix(in srgb, var(--c) 8%, var(--surface)); stroke:var(--c); stroke-width:2; transition:stroke-width .25s, fill .25s}
+.node .t1{font:700 20px var(--font-display); fill:var(--ink)}
+.node .t2{font:500 14px var(--font-body); fill:var(--c)}
+.node .t3{font:500 12px var(--font-mono); fill:var(--muted)}
+.node{opacity:.62; transition:opacity .25s}
+.node.on{opacity:1}
+.node.on rect{stroke-width:4; fill:color-mix(in srgb, var(--c) 18%, var(--surface)); animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 9px var(--c))}}
+
+.chip{opacity:0; transition:opacity .35s; pointer-events:none}
+.chip.on{opacity:1}
+.chip rect{fill:var(--surface); stroke:var(--accent); stroke-width:2}
+.chip .c1{font:700 12px var(--font-mono); fill:var(--ink)}
+.chip .c2{font:500 11px var(--font-body); fill:var(--muted)}
+#pkt rect{fill:var(--accent)}
+#pkt path{fill:none; stroke:var(--surface); stroke-width:1.6; stroke-linejoin:round}
+
+/* controls */
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+button{font:600 14px var(--font-body); color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:9px 16px; cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+button:disabled{opacity:.4; cursor:default}
+.dots{display:flex; gap:6px; margin-left:auto; flex-wrap:wrap}
+.dots button{width:30px; height:30px; padding:0; border-radius:50%; font-size:12px; font-family:var(--font-mono)}
+.dots button[aria-current="step"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.dots button.done{border-color:var(--accent)}
+
+/* caption */
+.caption{padding:20px 22px; display:grid; grid-template-columns:auto 1fr; gap:6px 20px}
+.num{font:700 clamp(2.2rem,6vw,3.4rem)/1 var(--font-display); color:var(--accent); font-variant-numeric:tabular-nums}
+.num small{font-size:.4em; color:var(--muted)}
+.caption h2{font:700 clamp(1.2rem,3vw,1.6rem)/1.2 var(--font-display); margin:0 0 10px; text-wrap:balance}
+.rows{display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr))}
+.box{border:1px solid var(--line); border-radius:12px; padding:12px 14px; min-width:0}
+.box b{display:block; font:700 11px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:4px}
+.box p{margin:0}
+.box code{font:500 13px var(--font-mono); overflow-wrap:anywhere}
+.extra{margin-top:10px}
+.extra table{border-collapse:collapse; width:100%; font-size:13px}
+.extra td{border-top:1px solid var(--line); padding:5px 8px 5px 0; vertical-align:top}
+.extra td:first-child{font:700 13px var(--font-mono); white-space:nowrap}
+
+.breath{padding:18px 22px}
+.breath b{font:700 11px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.breath p{margin:6px 0 0; font:500 clamp(1.05rem,2.4vw,1.3rem)/1.4 var(--font-display); text-wrap:balance}
+.breath em{font-style:normal; color:var(--accent)}
+
+@media (max-width:640px){
+  .caption{grid-template-columns:1fr}
+  .rows{grid-template-columns:1fr}
+  .dots{margin-left:0}
+}
+@media (prefers-reduced-motion: reduce){
+  .line.on,.node.on rect{animation:none}
+  .chip,.node,.node rect{transition:none}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ascii-Art-Web data flow</h1>
+    <p>What happens between the user pressing the button and the drawing appearing. Use the Next button or the arrow keys.</p>
+  </header>
+
+  <section class="card diagram" aria-label="Data flow diagram">
+    <svg id="dia" viewBox="0 0 900 450" role="img" aria-label="The browser sends a request to the handler. The handler calls the engine, gets a drawing back, fills the template and sends the page to the browser.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+        <marker id="ah-on" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+      </defs>
+
+      <rect class="server" x="355" y="15" width="535" height="425" rx="18"/>
+      <text class="server-label" x="372" y="38">SERVER · OUR GO PROGRAM</text>
+
+      <line id="l-req-bh" class="line" x1="190" y1="135" x2="361" y2="135"/>
+      <line id="l-res-hb" class="line" x1="365" y1="175" x2="194" y2="175"/>
+      <line id="l-req-he" class="line" x1="535" y1="135" x2="706" y2="135"/>
+      <line id="l-res-eh" class="line" x1="710" y1="175" x2="539" y2="175"/>
+      <line id="l-down" class="line" x1="430" y1="220" x2="430" y2="316"/>
+      <line id="l-up" class="line" x1="470" y1="320" x2="470" y2="224"/>
+
+      <g class="node" id="n-browser" style="--c:var(--browser)">
+        <rect x="20" y="90" width="170" height="130" rx="14"/>
+        <text class="t1" x="105" y="135" text-anchor="middle">Browser</text>
+        <text class="t2" x="105" y="160" text-anchor="middle">shows the page</text>
+        <text class="t3" x="105" y="190" text-anchor="middle">Chrome</text>
+      </g>
+      <g class="node" id="n-handler" style="--c:var(--handler)">
+        <rect x="365" y="90" width="170" height="130" rx="14"/>
+        <text class="t1" x="450" y="135" text-anchor="middle">Handler</text>
+        <text class="t2" x="450" y="160" text-anchor="middle">receives and replies</text>
+        <text class="t3" x="450" y="190" text-anchor="middle">a Go function</text>
+      </g>
+      <g class="node" id="n-engine" style="--c:var(--engine)">
+        <rect x="710" y="90" width="170" height="130" rx="14"/>
+        <text class="t1" x="795" y="135" text-anchor="middle">Engine</text>
+        <text class="t2" x="795" y="160" text-anchor="middle">draws the text</text>
+        <text class="t3" x="795" y="190" text-anchor="middle">your ascii-art code</text>
+      </g>
+      <g class="node" id="n-template" style="--c:var(--template)">
+        <rect x="365" y="320" width="170" height="90" rx="14"/>
+        <text class="t1" x="450" y="355" text-anchor="middle">Template</text>
+        <text class="t2" x="450" y="377" text-anchor="middle">the page with a hole</text>
+        <text class="t3" x="450" y="397" text-anchor="middle">index.html</text>
+      </g>
+
+      <g id="chips"></g>
+      <g id="pkt" style="opacity:0">
+        <rect x="-13" y="-9" width="26" height="18" rx="4"/>
+        <path d="M-13 -9L0 1L13 -9"/>
+      </g>
+    </svg>
+  </section>
+
+  <div class="controls">
+    <button id="back">← Back</button>
+    <button id="next" class="primary">Next →</button>
+    <button id="play">▶ Play</button>
+    <div class="dots" id="dots" aria-label="Steps"></div>
+  </div>
+
+  <section class="card caption" aria-live="polite">
+    <div class="num" id="num"></div>
+    <div>
+      <h2 id="title"></h2>
+      <div class="rows">
+        <div class="box"><b>What is sent</b><p id="data"></p></div>
+        <div class="box"><b>What happens</b><p id="code"></p></div>
+      </div>
+      <div class="extra" id="extra"></div>
+    </div>
+  </section>
+
+  <section class="card breath">
+    <b>Say it in one breath</b>
+    <p>The <em>handler</em> receives the request, the <em>engine</em> makes the drawing, and the handler puts it in the <em>template</em> and sends it back.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var BH=[[190,135],[361,135]], HB=[[365,175],[194,175]],
+      HE=[[535,135],[706,135]], EH=[[710,175],[539,175]],
+      DOWN=[[430,220],[430,316]], UP=[[470,320],[470,224]];
+
+  var steps=[
+    {from:'browser',to:'handler',nodes:['browser','handler'],lines:['l-req-bh'],route:[BH],
+     chip:{cx:277.5,cy:95,w:150,h:40,a:'GET /',b:'give me the main page'},
+     title:'The user opens the website',
+     data:'Method <code>GET</code>, path <code>/</code>. Nothing else is sent.',
+     code:'<code>GET /</code> The browser asks the server for the main page.'},
+    {nodes:['handler','browser'],lines:['l-res-hb'],route:[HB],
+     chip:{cx:277.5,cy:215,w:150,h:40,a:'HTML page',b:'form, no drawing yet'},
+     title:'The server sends back the empty form',
+     data:'Status <code>200</code> and an HTML page. The spot for the drawing is empty.',
+     code:'A page with a text box, a banner menu and a button. The spot for the drawing is empty.'},
+    {nodes:['browser','handler'],lines:['l-req-bh'],route:[BH],
+     chip:{cx:277.5,cy:95,w:150,h:40,a:'POST /ascii-art',b:'text + banner'},
+     title:'The user presses the button',
+     data:'Two form fields, <code>text</code> and <code>banner</code>, both strings.',
+     code:'<code>POST /ascii-art</code> carrying <code>text = Hi</code> and <code>banner = shadow</code> (example).'},
+    {nodes:['handler'],lines:[],route:null,
+     chip:{cx:450,cy:66,w:190,h:28,a:'checks the request'},
+     title:'The handler checks the request',
+     data:'Reads <code>text</code> and <code>banner</code> from the request. Nothing is sent yet. Open design choice: the handler or the engine does the character check.',
+     code:'Is the text empty? Only characters 32 to 126? Is the banner a real one? If not, the handler answers with an error:',
+     extra:'<table><tr><td>404</td><td>Unknown address</td></tr><tr><td>405</td><td>Wrong method (GET on /ascii-art)</td></tr><tr><td>400</td><td>Empty text, bad character or unknown banner</td></tr><tr><td>500</td><td>Banner file missing on the server</td></tr></table>'},
+    {nodes:['handler','engine'],lines:['l-req-he'],route:[HE],
+     chip:{cx:622.5,cy:95,w:150,h:40,a:'render(text, lines)',b:'text + banner lines'},
+     title:'The handler calls the engine',
+     data:'<code>text</code> (a string) and <code>lines</code> (the banner file split into a slice of strings).',
+     code:'<code>loadBanner(banner)</code> gives the lines, then <code>render(text, lines)</code> is called.'},
+    {nodes:['engine'],lines:[],route:null,
+     chip:{cx:795,cy:66,w:190,h:28,a:'draws the letters'},
+     title:'The engine draws',
+     data:'Works on strings only. It knows nothing about HTTP.',
+     code:'<code>render</code> and <code>renderLine</code> build the drawing in a <code>strings.Builder</code>.'},
+    {nodes:['engine','handler'],lines:['l-res-eh'],route:[EH],
+     chip:{cx:622.5,cy:215,w:150,h:40,a:'drawing',b:'a string, not printed'},
+     title:'The engine gives the drawing back',
+     data:'One <code>string</code>: the finished drawing. It is returned, not printed.',
+     code:'<code>return sb.String()</code> Printing would show it on our own screen. The user is on another computer, so it must be returned.'},
+    {nodes:['handler','template'],lines:['l-down','l-up'],route:[DOWN,UP],
+     chip:{cx:590,cy:270,w:170,h:40,a:'drawing → {{.Result}}',b:'fill the hole'},
+     title:'The handler fills the template',
+     data:'The template receives <code>Result</code>, which is the drawing string.',
+     code:'The template is a page with a hole, <code>{{.Result}}</code>. The handler puts the drawing in the hole.'},
+    {nodes:['handler','browser'],lines:['l-res-hb'],route:[HB],
+     chip:{cx:277.5,cy:215,w:150,h:40,a:'HTML page',b:'form + the drawing'},
+     title:'The page goes back to the browser',
+     data:'Status <code>200</code> and an HTML page with the form and the drawing.',
+     code:'The user sees the form and, under it, the drawing of <code>Hi</code>.'}
+  ];
+
+  var $=function(id){return document.getElementById(id)};
+  var chipsG=$('chips'), pkt=$('pkt');
+  var chipEls=steps.map(function(s){
+    var c=s.chip, g=document.createElementNS(NS,'g'); g.setAttribute('class','chip');
+    var r=document.createElementNS(NS,'rect');
+    r.setAttribute('x',c.cx-c.w/2); r.setAttribute('y',c.cy-c.h/2);
+    r.setAttribute('width',c.w); r.setAttribute('height',c.h); r.setAttribute('rx',10);
+    g.appendChild(r);
+    function t(cls,y,txt){var e=document.createElementNS(NS,'text'); e.setAttribute('class',cls);
+      e.setAttribute('x',c.cx); e.setAttribute('y',y); e.setAttribute('text-anchor','middle'); e.textContent=txt; g.appendChild(e);}
+    if(c.b){t('c1',c.cy-4,c.a); t('c2',c.cy+12,c.b);} else {t('c1',c.cy+4,c.a);}
+    chipsG.appendChild(g); return g;
+  });
+
+  var dots=$('dots'), dotEls=steps.map(function(_,i){
+    var b=document.createElement('button'); b.textContent=i+1; b.setAttribute('aria-label','Go to step '+(i+1));
+    b.addEventListener('click',function(){stop();go(i)}); dots.appendChild(b); return b;
+  });
+
+  var cur=0, raf=0, loopT=0, playT=0, playing=false;
+  var allLines=['l-req-bh','l-res-hb','l-req-he','l-res-eh','l-down','l-up'];
+  var allNodes=['browser','handler','engine','template'];
+
+  function ease(u){return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2}
+
+  function fly(segs){
+    cancelAnimationFrame(raf); clearTimeout(loopT); pkt.style.opacity=0;
+    if(!segs||reduce) return;
+    var per=1100, total=per*segs.length, t0=performance.now();
+    function frame(now){
+      var e=Math.max(0,performance.now()-t0);
+      if(e>=total){pkt.style.opacity=0; loopT=setTimeout(function(){fly(segs)},1300); return;}
+      var i=Math.min(segs.length-1,Math.floor(e/per)), u=(e-i*per)/per, p=segs[i], k=ease(u);
+      var x=p[0][0]+(p[1][0]-p[0][0])*k, y=p[0][1]+(p[1][1]-p[0][1])*k;
+      pkt.setAttribute('transform','translate('+x+' '+y+')');
+      pkt.style.opacity=Math.min(1,u*8,(1-u)*8);
+      raf=requestAnimationFrame(frame);
+    }
+    raf=requestAnimationFrame(frame);
+  }
+
+  function go(i){
+    cur=Math.max(0,Math.min(steps.length-1,i)); var s=steps[cur];
+    allNodes.forEach(function(n){$('n-'+n).classList.toggle('on',s.nodes.indexOf(n)>-1)});
+    allLines.forEach(function(l){$(l).classList.toggle('on',s.lines.indexOf(l)>-1)});
+    chipEls.forEach(function(c,j){c.classList.toggle('on',j===cur)});
+    dotEls.forEach(function(d,j){
+      if(j===cur) d.setAttribute('aria-current','step'); else d.removeAttribute('aria-current');
+      d.classList.toggle('done',j<cur);
+    });
+    $('num').innerHTML=(cur+1)+'<small> / '+steps.length+'</small>';
+    $('title').textContent=s.title; $('data').innerHTML=s.data; $('code').innerHTML=s.code;
+    $('extra').innerHTML=s.extra||'';
+    $('back').disabled=cur===0; $('next').disabled=cur===steps.length-1;
+    fly(s.route);
+  }
+
+  function stop(){playing=false; clearTimeout(playT); $('play').textContent='▶ Play'}
+  function tick(){
+    if(!playing) return;
+    if(cur>=steps.length-1){stop(); return;}
+    go(cur+1); playT=setTimeout(tick,5200);
+  }
+  $('next').addEventListener('click',function(){stop();go(cur+1)});
+  $('back').addEventListener('click',function(){stop();go(cur-1)});
+  $('play').addEventListener('click',function(){
+    if(playing){stop(); return;}
+    if(cur>=steps.length-1) go(0);
+    playing=true; $('play').textContent='⏸ Pause'; playT=setTimeout(tick,5200);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'){stop();go(cur+1)} else if(e.key==='ArrowLeft'){stop();go(cur-1)}
+  });
+  go(0);
+})();
+</script>
+
+</body></html>
