@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+var fakeLines = []string{"", "sp1", "sp2", "sp3", "sp4", "sp5", "sp6", "sp7", "sp8", "", "ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "ex8"}
+
 func TestVerifyInput(t *testing.T) {
 	tests := []struct {
 		input   string
@@ -33,9 +35,7 @@ func TestVerifyInput(t *testing.T) {
 	}
 }
 
-
 func TestGetCharLines(t *testing.T) {
-	fakeLines := []string{"", "sp1", "sp2", "sp3", "sp4", "sp5", "sp6", "sp7", "sp8", "", "ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "ex8"}
 	tests := []struct {
 		char rune
 		want []string
@@ -52,4 +52,24 @@ func TestGetCharLines(t *testing.T) {
 		}
 	}
 
+}
+
+func TestRenderLine(t *testing.T) {
+	tests := []struct {
+		input string
+		want  string
+	}{
+		{"!", "ex1\nex2\nex3\nex4\nex5\nex6\nex7\nex8\n"},
+		{" ", "sp1\nsp2\nsp3\nsp4\nsp5\nsp6\nsp7\nsp8\n"},
+		{"  ", "sp1sp1\nsp2sp2\nsp3sp3\nsp4sp4\nsp5sp5\nsp6sp6\nsp7sp7\nsp8sp8\n"},
+		{"! ", "ex1sp1\nex2sp2\nex3sp3\nex4sp4\nex5sp5\nex6sp6\nex7sp7\nex8sp8\n"},
+		{"!!", "ex1ex1\nex2ex2\nex3ex3\nex4ex4\nex5ex5\nex6ex6\nex7ex7\nex8ex8\n"},
+	}
+
+	for _, tc := range tests {
+		got := renderLine(fakeLines, tc.input)
+		if got != tc.want {
+			t.Errorf("renderLine(fakeLines, %q) = %q , want = %q", tc.input, got, tc.want)
+		}
+	}
 }
