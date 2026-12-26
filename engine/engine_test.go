@@ -2,18 +2,30 @@ package engine
 
 import "testing"
 
-func TestVerifyInputInvalidCharacter(t *testing.T) {
-	err := verifyInput("é", "standard")
-
-	if err == nil {
-		t.Errorf("verifyInput(%q, %q) returned nil, want an error", "é", "standard")
+func TestVerifyInput(t *testing.T) {
+	tests := []struct {
+		input   string
+		banner  string
+		wantErr bool
+	}{
+		{"Hello", "standard", false},
+		{"Hello", "shadow", false},
+		{"Hello", "thinkertoy", false},
+		{"Hello", "banana", true},
+		{"é", "standard", true},
+		{string(rune(31)), "shadow", true},
+		{" ", "thinkertoy", false},
+		{"~", "standard", false},
+		{string(rune(127)), "shadow", true},
+		{"", "thinkertoy", false},
 	}
-}
 
-func TestVerifyInputValid(t *testing.T) {
-	err := verifyInput("Hello", "shadow")
+	for _, tc := range tests {
+		err := verifyInput(tc.input, tc.banner)
+		gotErr := err != nil
 
-	if err != nil {
-		t.Errorf("verifyInput(%q, %q) returned %v", "Hello", "shadow", err)
+		if gotErr != tc.wantErr {
+			t.Errorf("verifyInput(%q, %q) got error= %t, want error= %t", tc.input, tc.banner, gotErr, tc.wantErr)
+		}
 	}
 }
