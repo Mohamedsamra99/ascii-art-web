@@ -73,3 +73,26 @@ func TestRenderLine(t *testing.T) {
 		}
 	}
 }
+
+func TestRender(t *testing.T){
+	exBlock:= "ex1\nex2\nex3\nex4\nex5\nex6\nex7\nex8\n"
+	tests:= []struct{
+		input string
+		want string
+	}{
+		{"",""},
+		{"\\n","\n"},
+		{"!",exBlock},
+		{"!\\n!",exBlock+exBlock},
+		{"!\\n\\n!",exBlock+"\n"+exBlock},
+		{"\\n!", "\n"+exBlock},
+
+	}
+
+	for _, tc:= range tests {
+		got := render(fakeLines,tc.input)
+		if got != tc.want {
+			t.Errorf("render(fakeLines, %q) = %q , want = %q", tc.input, got, tc.want)
+		}
+	}
+}
