@@ -2,6 +2,7 @@ package engine
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -74,25 +75,57 @@ func TestRenderLine(t *testing.T) {
 	}
 }
 
-func TestRender(t *testing.T){
-	exBlock:= "ex1\nex2\nex3\nex4\nex5\nex6\nex7\nex8\n"
-	tests:= []struct{
+func TestRender(t *testing.T) {
+	exBlock := "ex1\nex2\nex3\nex4\nex5\nex6\nex7\nex8\n"
+	tests := []struct {
 		input string
-		want string
+		want  string
 	}{
-		{"",""},
-		{"\\n","\n"},
-		{"!",exBlock},
-		{"!\\n!",exBlock+exBlock},
-		{"!\\n\\n!",exBlock+"\n"+exBlock},
-		{"\\n!", "\n"+exBlock},
-
+		{"", ""},
+		{"\\n", "\n"},
+		{"!", exBlock},
+		{"!\\n!", exBlock + exBlock},
+		{"!\\n\\n!", exBlock + "\n" + exBlock},
+		{"\\n!", "\n" + exBlock},
 	}
 
-	for _, tc:= range tests {
-		got := render(fakeLines,tc.input)
+	for _, tc := range tests {
+		got := render(fakeLines, tc.input)
 		if got != tc.want {
 			t.Errorf("render(fakeLines, %q) = %q , want = %q", tc.input, got, tc.want)
+		}
+	}
+}
+
+func TestLoadBanner(t *testing.T) {
+	tests := []struct {
+		input    string
+		lenLines int
+		wantErr  bool
+	}{
+		{"standard.txt", 856, false},
+		{"shadow.txt", 856, false},
+		{"thinkertoy.txt", 856, false},
+		{"banana.txt", 0, true},
+		{"standard", 0, true},
+	}
+
+	for _, tc := range tests {
+		got, err := loadBanner(tc.input)
+		gotErr := err != nil
+
+		if gotErr != tc.wantErr {
+			t.Errorf("loadBanner(%q) got error= %t, want error= %t", tc.input, gotErr, tc.wantErr)
+		}
+		if len(got) != tc.lenLines {
+			t.Errorf("loadBanner(%q) got length= %d, want length= %d", tc.input, len(got), tc.lenLines)
+		}
+
+		for i, line := range got {
+			if strings.Contains(line, "\r") {
+				t.Errorf("loadBanner(%q): line %d has \\r", tc.input, i)
+			}
+			break
 		}
 	}
 }
