@@ -31,7 +31,7 @@ func TestVerifyInput(t *testing.T) {
 		gotErr := err != nil
 
 		if gotErr != tc.wantErr {
-			t.Errorf("verifyInput(%q, %q) got error= %t, want error= %t", tc.input, tc.banner, gotErr, tc.wantErr)
+			t.Errorf("verifyInput(%q, %q) got error= %v, want error= %t", tc.input, tc.banner, err, tc.wantErr)
 		}
 	}
 }
@@ -115,7 +115,7 @@ func TestLoadBanner(t *testing.T) {
 		gotErr := err != nil
 
 		if gotErr != tc.wantErr {
-			t.Errorf("loadBanner(%q) got error= %t, want error= %t", tc.input, gotErr, tc.wantErr)
+			t.Errorf("loadBanner(%q) got error= %v, want error= %t", tc.input, err, tc.wantErr)
 		}
 		if len(got) != tc.lenLines {
 			t.Errorf("loadBanner(%q) got length= %d, want length= %d", tc.input, len(got), tc.lenLines)
@@ -124,8 +124,37 @@ func TestLoadBanner(t *testing.T) {
 		for i, line := range got {
 			if strings.Contains(line, "\r") {
 				t.Errorf("loadBanner(%q): line %d has \\r", tc.input, i)
-			}
-			break
+				break
+			}	
 		}
+	}
+}
+
+func TestGenerate(t *testing.T) {
+	tests := []struct {
+		input     string
+		banner    string
+		wantErr   bool
+		wantLines int
+	}{
+		{"Hello", "standard", false, 8},
+		{"Hello\\n\\nWorld", "shadow", false, 17},
+		{"", "thinkertoy", false, 0},
+		{"é", "standard", true, 0},
+		{"Hello", "banana", true, 0},
+	}
+
+	for _, tc := range tests {
+		got, err := Generate(tc.input, tc.banner)
+		gotErr := err != nil
+
+		if strings.Count(got, "\n") != tc.wantLines {
+			t.Errorf("Generate(%q, %q): has %d line, wants %d lines", tc.input, tc.banner, strings.Count(got, "\n"), tc.wantLines)
+		}
+
+		if gotErr != tc.wantErr {
+			t.Errorf("Generate(%q,%q): got error= %v, want error= %t", tc.input, tc.banner, err, tc.wantErr)
+		}
+
 	}
 }
