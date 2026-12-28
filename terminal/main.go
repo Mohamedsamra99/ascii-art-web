@@ -24,10 +24,10 @@ func main() {
 
 func parseArgs(args []string) (string, string, error) {
 
-	usage := "Usage: go run . [STRING] [BANNER]\n\nEX: go run . something standard"
+	
 
 	if len(args) < 2 || len(args) > 3 {
-		return "", "", fmt.Errorf(usage)
+		return "", "", fmt.Errorf("Usage: go run . [STRING] [BANNER]\n\nEX: go run . something standard")
 	}
 
 	input := args[1]
