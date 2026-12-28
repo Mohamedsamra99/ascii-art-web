@@ -24,8 +24,6 @@ func main() {
 
 func parseArgs(args []string) (string, string, error) {
 
-	
-
 	if len(args) < 2 || len(args) > 3 {
 		return "", "", fmt.Errorf("Usage: go run . [STRING] [BANNER]\n\nEX: go run . something standard")
 	}
